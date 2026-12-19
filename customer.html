@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>SHEWOW</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>
+:root{--bg:#fdf2f8;--tx:#2a1330;--card:rgba(255,255,255,.55);--bd:rgba(255,255,255,.8);--pk:#e11d74;--gr:#15803d;--b1:#f9a8d4;--b2:#c4b5fd}
+@media(prefers-color-scheme:dark){:root{--bg:#1a0f1f;--tx:#f7e9f5;--card:rgba(255,255,255,.08);--bd:rgba(255,255,255,.16);--gr:#4ade80;--b1:#831843;--b2:#4c1d95}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100vh;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px)}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}.bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(60px);opacity:.7;animation:mv 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:var(--b1);top:-15vmax;right:-10vmax}.bg i:nth-child(2){background:var(--b2);bottom:-20vmax;left:-15vmax;animation-delay:-7s}
+@keyframes mv{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:22px;letter-spacing:2px;color:var(--pk)}
+.btn{border:0;border-radius:12px;padding:10px 16px;background:var(--pk);color:#fff;font:inherit;cursor:pointer;display:inline-block;text-decoration:none}.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.bell{position:relative;font-size:20px;background:var(--card);border:1px solid var(--bd);border-radius:50%;width:42px;height:42px;cursor:pointer;color:var(--tx)}
+.bell b{position:absolute;top:-4px;left:-4px;background:var(--pk);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px}
+main{max-width:900px;margin:0 auto;padding:16px}
+.glass{background:var(--card);border:1px solid var(--bd);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:14px}
+.p{overflow:hidden;padding:0}.p img,.ph{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:rgba(127,127,127,.15)}.p>div{padding:10px}
+.pr{color:var(--gr);font-weight:bold;margin:4px 0 8px}
+.tag{display:inline-block;background:var(--pk);color:#fff;border-radius:8px;font-size:11px;padding:1px 7px;margin-inline-start:6px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin:5px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mut{opacity:.75;font-size:13px;margin-top:8px}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 70px);inset-inline:12px;z-index:9;max-width:420px;margin-inline:auto;display:flex;gap:10px;align-items:center;animation:in .4s}
+.toast img{width:56px;height:56px;border-radius:10px;object-fit:cover}@keyframes in{from{transform:translateY(-30px);opacity:0}}
+#panel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);inset-inline:12px;max-width:420px;margin-inline:auto;z-index:8;max-height:60vh;overflow:auto}
+.n{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.n img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+</style></head><body>
+<div class="bg"><i></i><i></i></div><header><h1>SHEWOW</h1><div id="hd"></div></header><main id="app"><div class="glass">جاري التحميل…</div></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
+import{getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,query,orderBy}from"https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
+const CFG={apiKey:"AIzaSyAi9Gi3sUjBEZV0dd3ylpH5fKZDQpj3zQA",authDomain:"shewow.firebaseapp.com",projectId:"shewow",storageBucket:"shewow.firebasestorage.app",messagingSenderId:"745824210365",appId:"1:745824210365:web:f9bf8ceccdd6e4f59fd6d4"};
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}k.flat().forEach(c=>e.append(c));return e};
+const app=initializeApp(CFG),db=getFirestore(app);
+const prodQ=query(collection(db,'products'),orderBy('createdAt','desc'));
+let products=[],wa='',seen=0,first=true,prevUnread=0;const KEY='shewow_seen';
+try{seen=+localStorage.getItem(KEY)||0}catch(e){}
+const markSeen=()=>{seen=Date.now();try{localStorage.setItem(KEY,String(seen))}catch(e){}};
+const unread=()=>products.filter(p=>p.createdAt>seen);
+function toast(p){
+  const t=h('div',{class:'glass toast'},p.image?h('img',{src:p.image,alt:''}):'',h('div',{},h('b',{},'وصل جديد: '+p.name),h('div',{class:'pr'},p.price)));
+  document.body.append(t);setTimeout(()=>t.remove(),6000);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('SHEWOW — منتج جديد',{body:p.name+' — '+p.price})}catch(e){}
+}
+function header(){const u=unread().length;$('#hd').replaceChildren(h('button',{class:'bell','aria-label':'الإشعارات',onclick:panel},'🔔',u?h('b',{},String(u)):''))}
+function panel(){
+  const o=$('#panel');if(o){o.remove();return}
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+  const l=products.slice(0,15).map(p=>h('div',{class:'n'},p.image?h('img',{src:p.image,alt:''}):'',h('div',{},h('b',{},p.name,p.createdAt>seen?h('span',{class:'tag'},'جديد'):''),h('div',{class:'pr'},p.price))));
+  document.body.append(h('div',{id:'panel',class:'glass'},l.length?l:h('div',{class:'mut'},'لا توجد إشعارات بعد')));
+  markSeen();header();render();
+}
+function render(){
+  const a=$('#app');a.replaceChildren();
+  if(!products.length){a.append(h('div',{class:'glass mut'},'لا توجد منتجات بعد، سيصلك إشعار عند نزول منتج جديد.'));return}
+  const g=h('div',{class:'grid'});
+  for(const p of products){
+    const box=h('div',{},h('b',{},p.name,p.createdAt>seen?h('span',{class:'tag'},'جديد'):''),h('div',{class:'pr'},p.price));
+    if(wa)box.append(h('a',{class:'btn',href:'https://wa.me/'+wa+'?text='+encodeURIComponent('أريد طلب: '+p.name+' ('+p.price+')'),target:'_blank',rel:'noopener'},'اطلب عبر واتساب'));
+    g.append(h('div',{class:'glass p'},p.image?h('img',{src:p.image,alt:p.name,loading:'lazy'}):h('div',{class:'ph'}),box));
+  }
+  a.append(g);
+}
+onSnapshot(doc(db,'settings','main'),s=>{wa=(s.exists()&&s.data().wa)||'';render()},()=>{});
+onSnapshot(prodQ,snap=>{
+  products=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const u=unread().length;
+  if(first){if(u>0)toast(products[0])}else if(u>prevUnread){const n=products.find(p=>p.createdAt>seen);if(n)toast(n)}
+  prevUnread=u;first=false;header();if(!$('#panel'))render();
+},()=>{$('#app').replaceChildren(h('div',{class:'glass'},'تعذر تحميل المنتجات، تحقق من الاتصال.'))});
+</script></body></html>
