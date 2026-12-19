@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>SHEWOW — الإدارة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>
+:root{--bg:#fdf2f8;--tx:#2a1330;--card:rgba(255,255,255,.55);--bd:rgba(255,255,255,.8);--pk:#e11d74;--gr:#15803d;--b1:#f9a8d4;--b2:#c4b5fd}
+@media(prefers-color-scheme:dark){:root{--bg:#1a0f1f;--tx:#f7e9f5;--card:rgba(255,255,255,.08);--bd:rgba(255,255,255,.16);--gr:#4ade80;--b1:#831843;--b2:#4c1d95}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100vh;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px)}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}.bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(60px);opacity:.7;animation:mv 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:var(--b1);top:-15vmax;right:-10vmax}.bg i:nth-child(2){background:var(--b2);bottom:-20vmax;left:-15vmax;animation-delay:-7s}
+@keyframes mv{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:22px;letter-spacing:2px;color:var(--pk)}
+.btn{border:0;border-radius:12px;padding:10px 16px;background:var(--pk);color:#fff;font:inherit;cursor:pointer;display:inline-block;text-decoration:none}.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.bell{position:relative;font-size:20px;background:var(--card);border:1px solid var(--bd);border-radius:50%;width:42px;height:42px;cursor:pointer;color:var(--tx)}
+.bell b{position:absolute;top:-4px;left:-4px;background:var(--pk);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px}
+main{max-width:900px;margin:0 auto;padding:16px}
+.glass{background:var(--card);border:1px solid var(--bd);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:14px}
+.p{overflow:hidden;padding:0}.p img,.ph{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:rgba(127,127,127,.15)}.p>div{padding:10px}
+.pr{color:var(--gr);font-weight:bold;margin:4px 0 8px}
+.tag{display:inline-block;background:var(--pk);color:#fff;border-radius:8px;font-size:11px;padding:1px 7px;margin-inline-start:6px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin:5px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mut{opacity:.75;font-size:13px;margin-top:8px}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 70px);inset-inline:12px;z-index:9;max-width:420px;margin-inline:auto;display:flex;gap:10px;align-items:center;animation:in .4s}
+.toast img{width:56px;height:56px;border-radius:10px;object-fit:cover}@keyframes in{from{transform:translateY(-30px);opacity:0}}
+#panel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);inset-inline:12px;max-width:420px;margin-inline:auto;z-index:8;max-height:60vh;overflow:auto}
+.n{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.n img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+</style></head><body>
+<div class="bg"><i></i><i></i></div><header><h1>SHEWOW <small style="font-size:13px;opacity:.7">الإدارة</small></h1><div id="hd"></div></header><main id="app"><div class="glass">جاري التحميل…</div></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
+import{getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,query,orderBy}from"https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
+const CFG={apiKey:"AIzaSyAi9Gi3sUjBEZV0dd3ylpH5fKZDQpj3zQA",authDomain:"shewow.firebaseapp.com",projectId:"shewow",storageBucket:"shewow.firebasestorage.app",messagingSenderId:"745824210365",appId:"1:745824210365:web:f9bf8ceccdd6e4f59fd6d4"};
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}k.flat().forEach(c=>e.append(c));return e};
+const app=initializeApp(CFG),db=getFirestore(app);
+const prodQ=query(collection(db,'products'),orderBy('createdAt','desc'));
+const auth=getAuth(app);let products=[],wa='';
+const shrink=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(f)});
+function login(msg){
+  const em=h('input',{type:'email',placeholder:'البريد الإلكتروني',autocomplete:'username'}),pw=h('input',{type:'password',placeholder:'كلمة السر',autocomplete:'current-password'}),m=h('div',{class:'mut'},msg||'');
+  const go=async()=>{m.textContent='جاري الدخول…';try{await signInWithEmailAndPassword(auth,em.value.trim(),pw.value)}catch(e){m.textContent='البريد أو كلمة السر غير صحيحة.'}};
+  $('#hd').replaceChildren();
+  $('#app').replaceChildren(h('div',{class:'glass'},h('b',{},'دخول الإدارة'),em,pw,h('button',{class:'btn',onclick:go},'دخول'),m));
+}
+function panel(){
+  const nm=h('input',{placeholder:'اسم المنتج'}),pr=h('input',{placeholder:'السعر (مثال: 25000 ل.س)'}),fl=h('input',{type:'file',accept:'image/*'}),m=h('div',{class:'mut'});
+  const pub=h('button',{class:'btn',onclick:async()=>{
+    const name=nm.value.trim(),price=pr.value.trim();
+    if(!name||!price||!fl.files[0]){m.textContent='أدخل الاسم والسعر واختر صورة.';return}
+    pub.disabled=true;m.textContent='جاري النشر…';
+    try{const image=await shrink(fl.files[0]);await setDoc(doc(db,'products','p'+Date.now().toString(36)),{name,price,image,createdAt:Date.now()});nm.value=pr.value=fl.value='';m.textContent='تم النشر، ويصل الآن للزبائن.'}
+    catch(e){m.textContent='تعذر النشر: '+(e&&e.code||e)}
+    pub.disabled=false;
+  }},'نشر المنتج');
+  const wi=h('input',{placeholder:'رقم واتساب بصيغة دولية (963912345678)',inputmode:'numeric',value:wa,id:'wi'});
+  const sv=h('button',{class:'btn g',onclick:async()=>{try{await setDoc(doc(db,'settings','main'),{wa:wi.value.replace(/\D/g,'')});m.textContent='تم حفظ الرقم.'}catch(e){m.textContent='تعذر الحفظ: '+(e&&e.code||e)}}},'حفظ الرقم');
+  const list=h('div',{class:'grid',id:'list'});
+  $('#hd').replaceChildren(h('button',{class:'btn g',onclick:()=>signOut(auth)},'خروج'));
+  $('#app').replaceChildren(h('div',{class:'glass'},h('b',{},'إضافة منتج'),nm,pr,fl,pub,m,h('hr'),wi,sv),list);
+  drawList();
+}
+function drawList(){
+  const l=$('#list');if(!l)return;l.replaceChildren();
+  for(const p of products)l.append(h('div',{class:'glass p'},p.image?h('img',{src:p.image,alt:p.name}):h('div',{class:'ph'}),h('div',{},h('b',{},p.name),h('div',{class:'pr'},p.price),h('button',{class:'btn g',onclick:async()=>{if(confirm('حذف هذا المنتج؟'))try{await deleteDoc(doc(db,'products',p.id))}catch(e){}}},'حذف'))));
+}
+let unsub=[];
+onAuthStateChanged(auth,u=>{
+  unsub.forEach(f=>f());unsub=[];
+  if(!u){login();return}
+  panel();
+  unsub.push(onSnapshot(doc(db,'settings','main'),s=>{wa=(s.exists()&&s.data().wa)||'';const w=$('#wi');if(w&&!w.value)w.value=wa},()=>{}));
+  unsub.push(onSnapshot(prodQ,s=>{products=s.docs.map(d=>({id:d.id,...d.data()}));drawList()},()=>{}));
+});
+</script></body></html>
